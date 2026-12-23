@@ -1,0 +1,83 @@
+{
+  "test_samples": 857,
+  "accuracy": 0.9347,
+  "class_names": [
+    "glioma",
+    "meningioma",
+    "notumor",
+    "pituitary"
+  ],
+  "per_class_metrics": {
+    "glioma": {
+      "precision": 0.943,
+      "recall": 0.9192,
+      "f1_score": 0.9309,
+      "support": 198,
+      "true_positives": 182,
+      "false_positives": 11,
+      "false_negatives": 16,
+      "true_negatives": 648
+    },
+    "meningioma": {
+      "precision": 0.8531,
+      "recall": 0.8955,
+      "f1_score": 0.8738,
+      "support": 201,
+      "true_positives": 180,
+      "false_positives": 31,
+      "false_negatives": 21,
+      "true_negatives": 625
+    },
+    "notumor": {
+      "precision": 0.9781,
+      "recall": 0.9292,
+      "f1_score": 0.953,
+      "support": 240,
+      "true_positives": 223,
+      "false_positives": 5,
+      "false_negatives": 17,
+      "true_negatives": 612
+    },
+    "pituitary": {
+      "precision": 0.96,
+      "recall": 0.9908,
+      "f1_score": 0.9752,
+      "support": 218,
+      "true_positives": 216,
+      "false_positives": 9,
+      "false_negatives": 2,
+      "true_negatives": 630
+    }
+  },
+  "confusion_matrix": [
+    [
+      182,
+      14,
+      0,
+      2
+    ],
+    [
+      11,
+      180,
+      5,
+      5
+    ],
+    [
+      0,
+      15,
+      223,
+      2
+    ],
+    [
+      0,
+      2,
+      0,
+      216
+    ]
+  ],
+  "limitations": [
+    "Research and radiologist assistance prototype only; NOT for medical diagnosis.",
+    "Trained on 2D slice images without patient-level IDs.",
+    "Performance depends on image quality matching the training dataset."
+  ]
+}

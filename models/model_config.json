@@ -1,0 +1,21 @@
+{
+  "model_path": "models\\brain_mri_model.keras",
+  "input_shape": [
+    224,
+    224,
+    3
+  ],
+  "image_size": [
+    224,
+    224
+  ],
+  "color_mode": "RGB",
+  "normalization": "pixel_value / 255.0",
+  "class_names": [
+    "glioma",
+    "meningioma",
+    "notumor",
+    "pituitary"
+  ],
+  "num_classes": 4
+}

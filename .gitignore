@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Dataset & Large Model Weights
+dataset/
+models/*.keras
+models/*.h5
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
