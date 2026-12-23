@@ -193,6 +193,19 @@ st.markdown(
         color: #ffffff !important;
         border: none !important;
     }
+    [data-testid="stFileUploaderFile"],
+    [data-testid="stFileUploaderFile"] > div,
+    [data-testid="stFileUploaderFileData"] {
+        background-color: #f0fdfa !important;
+        color: #0f172a !important;
+    }
+    [data-testid="stFileUploaderFile"] {
+        border: 1px solid #99f6e4 !important;
+        border-radius: 10px !important;
+    }
+    [data-testid="stFileUploaderFile"] * {
+        color: #0f172a !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -328,26 +341,13 @@ def render_analyze():
         render_error(f"Image dimensions ({width}x{height}) are too small for analysis.")
         return
 
-    col_img, col_info = st.columns([1, 1], gap="large")
+    col_img, col_res = st.columns([1, 2], gap="large")
     with col_img:
-        st.image(image, caption=f"Uploaded MRI: {uploaded_file.name}", use_container_width=True)
-
-    with col_info:
-        st.markdown(
-            f"""
-            <div class="workstation-card">
-                <h3 style="margin-top:0;">Image Metadata</h3>
-                <p><strong>Filename:</strong> {uploaded_file.name}</p>
-                <p><strong>Format:</strong> {image.format}</p>
-                <p><strong>Dimensions:</strong> {width} × {height} px</p>
-                <p><strong>Color Mode:</strong> {image.mode}</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        st.image(image, caption=f"{uploaded_file.name} ({width}×{height} px)", width=280)
         analyze_clicked = st.button("Analyze MRI", type="primary", use_container_width=True)
 
-    if analyze_clicked:
+    # Automatically run analysis when an image is uploaded, or when Analyze MRI is clicked
+    if analyze_clicked or uploaded_file is not None:
         with st.spinner("Running CNN analysis..."):
             suffix = Path(uploaded_file.name).suffix or ".jpg"
             with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
@@ -381,17 +381,30 @@ def render_analyze():
             },
         )
 
-        st.divider()
-        st.subheader("MRI Analysis Results")
-        r1, r2, r3 = st.columns(3)
-        r1.metric("Model Output", result["predicted_class"])
-        r2.metric("Uncalibrated Score", f"{result['model_score']:.2%}")
-        with r3:
-            st.write("**Slice Review Status**")
-            if result["review_flag"]:
-                st.markdown('<span class="pill-flag">FLAGGED FOR REVIEW</span>', unsafe_allow_html=True)
-            else:
-                st.markdown('<span class="pill-ok">ROUTINE REVIEW</span>', unsafe_allow_html=True)
+        with col_res:
+            st.subheader("MRI Analysis Results")
+            r1, r2, r3 = st.columns(3)
+            r1.metric("Model Output", result["predicted_class"])
+            r2.metric("Uncalibrated Score", f"{result['model_score']:.2%}")
+            with r3:
+                st.write("**Slice Review Status**")
+                if result["review_flag"]:
+                    st.markdown('<span class="pill-flag">FLAGGED FOR REVIEW</span>', unsafe_allow_html=True)
+                else:
+                    st.markdown('<span class="pill-ok">ROUTINE REVIEW</span>', unsafe_allow_html=True)
+
+            st.markdown(
+                f"""
+                <div class="workstation-card">
+                    <p><strong>Scan ID:</strong> {summary['scan_id']} &nbsp;|&nbsp; <strong>Timestamp:</strong> {summary['timestamp']}</p>
+                    <p><strong>Analysis Status:</strong> {summary['analysis_status']}</p>
+                    <p><strong>Flagged Slices:</strong> {summary['flagged_slices']}</p>
+                    <p><strong>Model Observations:</strong> {summary['model_observations']}</p>
+                    <p><strong>Radiologist Review Required:</strong> {summary['radiologist_review_required']}</p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
         with st.expander("All Class Scores (Uncalibrated)"):
             scores_df = pd.DataFrame(
@@ -400,19 +413,6 @@ def render_analyze():
             )
             st.bar_chart(scores_df.set_index("Class"))
 
-        st.subheader("Structured Radiologist Review Summary")
-        st.markdown(
-            f"""
-            <div class="workstation-card">
-                <p><strong>Scan ID:</strong> {summary['scan_id']} &nbsp;|&nbsp; <strong>Timestamp:</strong> {summary['timestamp']}</p>
-                <p><strong>Analysis Status:</strong> {summary['analysis_status']}</p>
-                <p><strong>Flagged Slices:</strong> {summary['flagged_slices']}</p>
-                <p><strong>Model Observations:</strong> {summary['model_observations']}</p>
-                <p><strong>Radiologist Review Required:</strong> {summary['radiologist_review_required']}</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
         st.caption("Limitations: " + " | ".join(summary["limitations"]))
 
 
