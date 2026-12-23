@@ -1,0 +1,132 @@
+.section-gap {
+  margin-top: 20px;
+}
+
+.checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.check-tile {
+  border: 1px solid var(--border);
+  border-left: 4px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--surface);
+}
+
+.check-tile.ok {
+  border-left-color: #10b981;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.tile-top strong {
+  font-size: 13px;
+  color: var(--navy-900);
+}
+
+.tile-state {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.check-tile.ok .tile-state {
+  color: var(--success-text);
+}
+
+.check-tile p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+.missing-box {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  font-size: 13px;
+  color: #92400e;
+}
+
+.missing-box ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.templates-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.btn-row {
+  display: flex;
+  gap: 6px;
+}
+
+.code-box {
+  margin: 0;
+  background: var(--navy-950);
+  color: #bae6fd;
+  padding: 16px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-x: auto;
+  max-height: 380px;
+}
+
+.fw-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.fw-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--surface);
+}
+
+.fw-item p {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 1080px) {
+  .checklist-grid,
+  .fw-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .templates-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .checklist-grid,
+  .fw-grid {
+    grid-template-columns: 1fr;
+  }
+}

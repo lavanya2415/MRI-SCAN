@@ -1,0 +1,200 @@
+<section class="fade-in-up">
+  <div class="page-header">
+    <div>
+      <div class="page-eyebrow">Model Validation</div>
+      <h1 class="page-title">Evaluation Dashboard</h1>
+      <p class="page-desc">
+        Displays validated performance metrics (Accuracy, Precision, Recall, F1-score) and the
+        confusion matrix supplied by the ML developer in
+        <code class="mono">backend/models/evaluation_results.json</code>. Zero placeholder values are invented.
+      </p>
+    </div>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="loadEvaluation()">
+      Refresh Metrics
+    </button>
+  </div>
+
+  @if (error()) {
+    <div class="callout callout-danger" style="margin-bottom:20px;">
+      <strong>Connection Error:</strong>&nbsp;{{ error() }}
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="card loading-box">
+      <span class="spinner spinner-dark"></span>
+      <span>Checking for evaluation results…</span>
+    </div>
+  } @else { @if (evaluation(); as ev) {
+    <!-- KPI Metric Cards (honest values or '—') -->
+    <div class="metrics-grid">
+      <div class="card metric-card fade-in-up stagger-1">
+        <span class="m-label">Accuracy</span>
+        <div class="m-value">{{ ev.available ? formatMetric(ev.metrics?.accuracy) : '—' }}</div>
+        <span class="m-sub mono">
+          {{ ev.available ? rawMetric(ev.metrics?.accuracy) : 'Awaiting ML results' }}
+        </span>
+      </div>
+      <div class="card metric-card fade-in-up stagger-2">
+        <span class="m-label">Precision</span>
+        <div class="m-value">{{ ev.available ? formatMetric(ev.metrics?.precision) : '—' }}</div>
+        <span class="m-sub mono">
+          {{ ev.available ? rawMetric(ev.metrics?.precision) : 'Awaiting ML results' }}
+        </span>
+      </div>
+      <div class="card metric-card fade-in-up stagger-3">
+        <span class="m-label">Recall</span>
+        <div class="m-value">{{ ev.available ? formatMetric(ev.metrics?.recall) : '—' }}</div>
+        <span class="m-sub mono">
+          {{ ev.available ? rawMetric(ev.metrics?.recall) : 'Awaiting ML results' }}
+        </span>
+      </div>
+      <div class="card metric-card fade-in-up stagger-4">
+        <span class="m-label">F1-Score</span>
+        <div class="m-value">{{ ev.available ? formatMetric(ev.metrics?.f1_score) : '—' }}</div>
+        <span class="m-sub mono">
+          {{ ev.available ? rawMetric(ev.metrics?.f1_score) : 'Awaiting ML results' }}
+        </span>
+      </div>
+    </div>
+
+    @if (!ev.available) {
+      <!-- Honest Empty State -->
+      <div class="card empty-state section-gap">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+        </div>
+        <h3 class="empty-title">No Evaluation Results Supplied Yet</h3>
+        <p class="empty-desc">
+          {{ ev.message }}
+          Metrics and the confusion matrix remain blank until real held-out test results are provided.
+        </p>
+        <div class="empty-actions">
+          <a routerLink="/integration" class="btn btn-primary">View JSON Schema Template</a>
+        </div>
+      </div>
+    } @else {
+      <!-- Confusion Matrix & Evaluation Metadata -->
+      <div class="eval-grid section-gap">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Confusion Matrix</h2>
+              <p class="card-subtitle">Rows represent true labels; columns represent predicted labels.</p>
+            </div>
+            <div class="toggle-group">
+              <button
+                type="button"
+                class="toggle-btn"
+                [class.active]="matrixView() === 'interactive'"
+                (click)="matrixView.set('interactive')"
+              >
+                Interactive
+              </button>
+              <button
+                type="button"
+                class="toggle-btn"
+                [class.active]="matrixView() === 'matplotlib'"
+                (click)="matrixView.set('matplotlib')"
+              >
+                Matplotlib PNG
+              </button>
+            </div>
+          </div>
+
+          @if (ev.confusion_matrix && ev.class_labels) {
+            @if (matrixView() === 'interactive') {
+              <div class="table-wrap">
+                <table class="cm-table">
+                  <thead>
+                    <tr>
+                      <th class="cm-corner">True \ Pred</th>
+                      @for (colLabel of ev.class_labels; track colLabel) {
+                        <th>{{ colLabel }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of ev.confusion_matrix; track $index; let r = $index) {
+                      <tr>
+                        <th class="cm-row-head">{{ ev.class_labels[r] || ('Class ' + r) }}</th>
+                        @for (val of row; track $index) {
+                          <td
+                            class="cm-cell mono"
+                            [style.background]="cellBg(val)"
+                            [style.color]="cellColor(val)"
+                          >
+                            {{ val }}
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="png-wrap">
+                <img [src]="confusionMatrixPngUrl" alt="Confusion matrix heatmap" class="cm-png" />
+              </div>
+            }
+          } @else {
+            <p class="muted-note">Confusion matrix data is missing from evaluation_results.json.</p>
+          }
+        </div>
+
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom:16px;">Evaluation Protocol &amp; Metadata</h2>
+          <div class="meta-rows">
+            <div class="meta-r"><span>Model Name</span><strong>{{ ev.metadata?.model_name || '—' }}</strong></div>
+            <div class="meta-r"><span>Version</span><strong class="mono">{{ ev.metadata?.model_version || '—' }}</strong></div>
+            <div class="meta-r"><span>Dataset</span><strong>{{ ev.metadata?.dataset_name || '—' }}</strong></div>
+            <div class="meta-r"><span>Sample Count</span><strong>{{ ev.metadata?.sample_count ?? '—' }}</strong></div>
+            <div class="meta-r"><span>Averaging Method</span><strong>{{ ev.metadata?.averaging_method || '—' }}</strong></div>
+            <div class="meta-r"><span>Evaluated At</span><strong class="mono">{{ ev.metadata?.evaluated_at || '—' }}</strong></div>
+          </div>
+
+          @if (ev.metadata?.notes) {
+            <div class="notes-box">
+              <div class="notes-title">ML Developer Notes</div>
+              <p>{{ ev.metadata?.notes }}</p>
+            </div>
+          }
+        </div>
+      </div>
+
+      @if (ev.per_class_metrics && ev.per_class_metrics.length > 0) {
+        <div class="card section-gap">
+          <h2 class="card-title" style="margin-bottom:14px;">Per-Class Breakdown</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Class Label</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                  <th>Support</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (pc of ev.per_class_metrics; track pc.label) {
+                  <tr>
+                    <td><strong>{{ pc.label }}</strong></td>
+                    <td class="mono">{{ formatMetric(pc.precision) }}</td>
+                    <td class="mono">{{ formatMetric(pc.recall) }}</td>
+                    <td class="mono">{{ formatMetric(pc.f1_score) }}</td>
+                    <td class="mono">{{ pc.support ?? '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    }
+  } }
+</section>

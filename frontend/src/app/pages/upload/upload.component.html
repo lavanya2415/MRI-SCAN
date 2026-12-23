@@ -1,0 +1,227 @@
+<section class="fade-in-up">
+  <div class="page-header">
+    <div>
+      <div class="page-eyebrow">MRI Intake &amp; Validation</div>
+      <h1 class="page-title">Upload Brain MRI Slice</h1>
+      <p class="page-desc">
+        Upload a brain MRI image in PNG, JPG, or JPEG format. The Python backend validates file
+        integrity, format, and dimensions, extracts real image statistics, and passes the image to
+        <code class="mono">predict.py</code> when you click <strong>Analyze MRI</strong>.
+      </p>
+    </div>
+    @if (uploadedScan()) {
+      <button type="button" class="btn btn-secondary" (click)="resetUpload()">
+        Upload Another Image
+      </button>
+    }
+  </div>
+
+  <!-- Honest Model Readiness Notice -->
+  @if (modelStatus(); as ms) {
+    @if (ms.model_loaded) {
+      <div class="callout callout-success" style="margin-bottom:20px;">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+        <div>
+          <strong>Trained Model Connected:</strong> {{ ms.model_name || ms.model_file_found }}
+          ({{ ms.framework }}) is ready for inference with {{ ms.class_labels?.length }} configured class label(s).
+        </div>
+      </div>
+    } @else {
+      <div class="callout callout-warning" style="margin-bottom:20px;">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <div>
+          <strong>Model Pending Integration:</strong> You can upload, validate, and inspect MRI image metadata right now.
+          Clicking <em>Analyze MRI</em> will record an honest <strong>Awaiting Model</strong> review summary without generating fake predictions.
+          <a routerLink="/integration" class="inline-link">View setup instructions →</a>
+        </div>
+      </div>
+    }
+  }
+
+  @if (error()) {
+    <div class="callout callout-danger" style="margin-bottom:20px;">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
+        <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+      </svg>
+      <div><strong>Validation Error:</strong> {{ error() }}</div>
+    </div>
+  }
+
+  @if (!uploadedScan()) {
+    <!-- Dropzone -->
+    <div
+      class="dropzone card"
+      [class.drag-active]="dragActive()"
+      [class.busy]="uploading()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <input
+        #fileInput
+        type="file"
+        accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+        hidden
+        (change)="onFileSelected($event)"
+      />
+
+      @if (uploading()) {
+        <div class="drop-state">
+          <div class="spinner spinner-dark spinner-lg"></div>
+          <h3>Validating &amp; Inspecting Image…</h3>
+          <p>Checking format, dimensions, integrity, and extracting metadata with Pillow / NumPy / OpenCV.</p>
+        </div>
+      } @else {
+        <div class="drop-icon">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <h3>Drag &amp; drop a brain MRI slice here</h3>
+        <p class="drop-sub">or choose a file from your computer</p>
+        <button type="button" class="btn btn-primary" (click)="fileInput.click()">
+          Select MRI Image
+        </button>
+        <div class="spec-chips">
+          <span>PNG, JPG, JPEG</span>
+          <span>32×32 to 8192×8192 px</span>
+          <span>Max 20 MB</span>
+        </div>
+      }
+    </div>
+  } @else { @if (uploadedScan(); as scan) {
+    <!-- Preview & Verified Metadata -->
+    <div class="workspace-grid fade-in-up">
+      <!-- Image Preview Column -->
+      <div class="card preview-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">MRI Image Preview</h2>
+            <p class="card-subtitle mono">{{ scan.scan_id }}</p>
+          </div>
+          <span class="badge badge-success">
+            <span class="badge-dot"></span>
+            Validated
+          </span>
+        </div>
+
+        <div class="mri-frame">
+          <img [src]="localPreviewUrl() || scan.preview_url" [alt]="scan.metadata.filename" class="mri-img" />
+        </div>
+
+        <div class="preview-actions">
+          <button
+            type="button"
+            class="btn btn-primary btn-lg"
+            [disabled]="analyzing()"
+            (click)="analyzeCurrentScan()"
+          >
+            @if (analyzing()) {
+              <span class="spinner"></span>
+              Running Analysis…
+            } @else {
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              Analyze MRI
+            }
+          </button>
+          <a [routerLink]="['/results', scan.scan_id]" class="btn btn-secondary">
+            Open Record
+          </a>
+        </div>
+      </div>
+
+      <!-- Details & Validation Column -->
+      <div class="details-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Uploaded Image Details</h2>
+              <p class="card-subtitle">Verified server-side metadata extracted from the actual image.</p>
+            </div>
+          </div>
+
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">Filename</span>
+              <span class="meta-value" [title]="scan.metadata.filename">{{ scan.metadata.filename }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Format</span>
+              <span class="meta-value">{{ scan.metadata.format }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Dimensions</span>
+              <span class="meta-value">{{ scan.metadata.dimensions }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Aspect Ratio</span>
+              <span class="meta-value">{{ scan.metadata.aspect_ratio }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Color Mode / Channels</span>
+              <span class="meta-value">{{ scan.metadata.mode }} ({{ scan.metadata.channels }} ch)</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">File Size</span>
+              <span class="meta-value">{{ scan.metadata.file_size_kb }} KB</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Grayscale Content</span>
+              <span class="meta-value">{{ scan.metadata.is_grayscale_content ? 'Yes' : 'No (Color channels differ)' }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Sharpness (Laplacian Var.)</span>
+              <span class="meta-value">
+                @if (scan.metadata.quality_metrics.laplacian_variance !== undefined) {
+                  {{ scan.metadata.quality_metrics.laplacian_variance }}
+                } @else {
+                  OpenCV unavailable
+                }
+              </span>
+            </div>
+          </div>
+
+          <div class="sub-section">
+            <div class="sub-title">Pixel Intensity Distribution (0–255 scale)</div>
+            <div class="stats-strip">
+              <div><span>Min</span><strong>{{ scan.metadata.intensity_stats.min }}</strong></div>
+              <div><span>Max</span><strong>{{ scan.metadata.intensity_stats.max }}</strong></div>
+              <div><span>Mean</span><strong>{{ scan.metadata.intensity_stats.mean }}</strong></div>
+              <div><span>Std</span><strong>{{ scan.metadata.intensity_stats.std }}</strong></div>
+              <div><span>Median</span><strong>{{ scan.metadata.intensity_stats.median }}</strong></div>
+              <div><span>Near-Black</span><strong>{{ scan.metadata.intensity_stats.background_ratio_pct }}%</strong></div>
+            </div>
+          </div>
+
+          <div class="sub-section">
+            <div class="sub-title">SHA-256 Fingerprint</div>
+            <div class="hash-box mono">{{ scan.metadata.sha256 }}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:12px;">Validation Checks</h3>
+          <div class="check-rows">
+            @for (chk of scan.metadata.validation_checks; track chk.check) {
+              <div class="check-row">
+                <div class="check-left">
+                  <span class="check-badge">✓</span>
+                  <span class="check-name">{{ chk.check }}</span>
+                </div>
+                <span class="check-detail mono">{{ chk.detail }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  } }
+</section>

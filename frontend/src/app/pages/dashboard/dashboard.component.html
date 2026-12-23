@@ -1,0 +1,267 @@
+<section class="fade-in-up">
+  <!-- Hero Header -->
+  <div class="hero card">
+    <div class="hero-content">
+      <div class="page-eyebrow hero-eyebrow">Mars Shot X AI Hackathon · Research Prototype</div>
+      <h1 class="hero-title">Brain MRI Review Assistant</h1>
+      <p class="hero-desc">
+        An AI-assisted review workspace that validates brain MRI slices, connects cleanly to a
+        trained machine learning model, flags slices requiring attention, and generates objective
+        structured review summaries for qualified radiologists.
+      </p>
+      <div class="hero-actions">
+        <a routerLink="/upload" class="btn btn-light">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Upload MRI Scan
+        </a>
+        <a routerLink="/integration" class="btn btn-outline-light">
+          Model Integration Status
+        </a>
+      </div>
+    </div>
+
+    <div class="hero-panel">
+      <div class="hero-panel-label">ML Integration Status</div>
+      @if (data()?.model_status?.model_loaded) {
+        <div class="hero-panel-status ready">Model Ready</div>
+        <div class="hero-panel-meta">
+          {{ data()?.model_status?.model_name || data()?.model_status?.model_file_found }}
+          ({{ data()?.model_status?.framework }})
+        </div>
+      } @else if (data()) {
+        <div class="hero-panel-status pending">Awaiting Trained Model</div>
+        <div class="hero-panel-meta">
+          Upload &amp; metadata inspection are active. No fake predictions are generated.
+        </div>
+      } @else {
+        <div class="hero-panel-status neutral">Connecting…</div>
+        <div class="hero-panel-meta">Checking backend health &amp; model artifacts.</div>
+      }
+      <div class="hero-panel-footer">
+        <span>Evaluation Metrics:</span>
+        <strong>{{ data()?.evaluation_available ? 'Loaded' : 'Not yet supplied' }}</strong>
+      </div>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="callout callout-danger section-gap">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <div style="flex:1;">
+        <div><strong>Backend Connection Error:</strong> {{ error() }}</div>
+        <button type="button" class="btn btn-secondary btn-sm" style="margin-top:10px;" (click)="loadDashboard()">
+          Retry Connection
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (loading() && !data()) {
+    <div class="card section-gap loading-box">
+      <span class="spinner spinner-dark"></span>
+      <span>Loading dashboard statistics from backend…</span>
+    </div>
+  } @else { @if (data(); as d) {
+    <!-- Real KPI Cards -->
+    <div class="kpi-grid section-gap">
+      <div class="kpi-card card card-hover fade-in-up stagger-1">
+        <div class="kpi-top">
+          <span class="kpi-label">Total Scans Reviewed / Uploaded</span>
+          <div class="kpi-icon blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="12" r="4"/>
+            </svg>
+          </div>
+        </div>
+        <div class="kpi-value">{{ d.stats.total_scans }}</div>
+        <div class="kpi-note">
+          @if (d.stats.total_scans === 0) {
+            No scans uploaded yet
+          } @else {
+            {{ d.stats.analyzed_scans }} processed by trained model
+          }
+        </div>
+      </div>
+
+      <div class="kpi-card card card-hover fade-in-up stagger-2">
+        <div class="kpi-top">
+          <span class="kpi-label">Slices Flagged for Review</span>
+          <div class="kpi-icon amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>
+            </svg>
+          </div>
+        </div>
+        <div class="kpi-value">{{ d.stats.flagged_slices }}</div>
+        <div class="kpi-note">
+          @if (!d.model_status.model_loaded && d.stats.flagged_slices === 0) {
+            Requires trained model integration
+          } @else {
+            Flagged by configured model rule
+          }
+        </div>
+      </div>
+
+      <div class="kpi-card card card-hover fade-in-up stagger-3">
+        <div class="kpi-top">
+          <span class="kpi-label">Pending Model Integration</span>
+          <div class="kpi-icon slate">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+        </div>
+        <div class="kpi-value">{{ d.stats.awaiting_model_scans }}</div>
+        <div class="kpi-note">
+          Uploaded slices awaiting trained model
+        </div>
+      </div>
+
+      <div class="kpi-card card card-hover fade-in-up stagger-4">
+        <div class="kpi-top">
+          <span class="kpi-label">Radiologist Marked Reviewed</span>
+          <div class="kpi-icon emerald">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+        </div>
+        <div class="kpi-value">{{ d.stats.reviewed_by_radiologist }}</div>
+        <div class="kpi-note">
+          Manual human review confirmations
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Scan Activity -->
+    <div class="card section-gap fade-in-up">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Recent Scan Activity</h2>
+          <p class="card-subtitle">Live records from <code class="mono">backend/data/scans.json</code> — no sample or fake records shown.</p>
+        </div>
+        <div class="header-actions">
+          @if (d.stats.total_scans > 0) {
+            <a [href]="exportCsvUrl" class="btn btn-secondary btn-sm">Export CSV</a>
+          }
+          <a routerLink="/upload" class="btn btn-primary btn-sm">Upload MRI</a>
+        </div>
+      </div>
+
+      @if (d.stats.recent_scans.length === 0) {
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"/>
+              <circle cx="9" cy="9" r="2"/>
+              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+            </svg>
+          </div>
+          <h3 class="empty-title">No MRI Scans Uploaded Yet</h3>
+          <p class="empty-desc">
+            Dashboard counts start at zero until you upload a real brain MRI image (PNG, JPG, or JPEG).
+            Upload a scan to inspect validated metadata and generate a structured review summary.
+          </p>
+          <a routerLink="/upload" class="btn btn-primary">Upload Your First MRI</a>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Preview</th>
+                <th>Scan ID</th>
+                <th>Filename &amp; Dimensions</th>
+                <th>Uploaded</th>
+                <th>Analysis Status</th>
+                <th>Slice Flag</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (scan of d.stats.recent_scans; track scan.scan_id) {
+                <tr>
+                  <td>
+                    <img [src]="scan.preview_url" [alt]="scan.filename" class="thumb" />
+                  </td>
+                  <td class="mono scan-id">{{ scan.scan_id }}</td>
+                  <td>
+                    <div class="file-name">{{ scan.filename }}</div>
+                    <div class="file-meta">{{ scan.format }} · {{ scan.dimensions }}</div>
+                  </td>
+                  <td>{{ formatDate(scan.uploaded_at) }}</td>
+                  <td>
+                    <span class="badge" [ngClass]="statusClass(scan.analysis_status)">
+                      <span class="badge-dot"></span>
+                      {{ statusLabel(scan.analysis_status) }}
+                    </span>
+                  </td>
+                  <td>
+                    @if (scan.is_flagged === true) {
+                      <span class="badge badge-warning">Flagged</span>
+                    } @else if (scan.is_flagged === false) {
+                      <span class="badge badge-success">Not Flagged</span>
+                    } @else {
+                      <span class="badge badge-neutral">Not Evaluated</span>
+                    }
+                  </td>
+                  <td style="text-align:right;">
+                    <a [routerLink]="['/results', scan.scan_id]" class="btn btn-secondary btn-sm">
+                      View Report
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <!-- Bottom Guidance Row -->
+    <div class="info-grid section-gap">
+      <div class="card">
+        <h3 class="card-title">How This Workflow Protects Integrity</h3>
+        <ul class="check-list">
+          <li>Real format, integrity, size, and dimension checks run via Pillow, NumPy, and OpenCV.</li>
+          <li>Model inference lives strictly inside <code class="mono">backend/predict.py</code> with zero mock fallbacks.</li>
+          <li>Structured summaries come from <code class="mono">backend/summary.py</code> using only factual metadata and real outputs.</li>
+          <li>Evaluation metrics load exclusively from the ML developer's <code class="mono">evaluation_results.json</code>.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Quick Navigation</h3>
+        <div class="quick-links">
+          <a routerLink="/upload" class="quick-link">
+            <div>
+              <strong>Upload &amp; Inspect MRI</strong>
+              <span>Validate PNG/JPG/JPEG and trigger analysis</span>
+            </div>
+            <span class="arrow">→</span>
+          </a>
+          <a routerLink="/evaluation" class="quick-link">
+            <div>
+              <strong>Evaluation Dashboard</strong>
+              <span>Accuracy, Precision, Recall, F1 &amp; Confusion Matrix</span>
+            </div>
+            <span class="arrow">→</span>
+          </a>
+          <a routerLink="/integration" class="quick-link">
+            <div>
+              <strong>ML Developer Setup</strong>
+              <span>Checklist &amp; JSON schema templates</span>
+            </div>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  } }
+</section>

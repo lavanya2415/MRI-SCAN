@@ -1,0 +1,177 @@
+<section class="fade-in-up">
+  <div class="page-header">
+    <div>
+      <div class="page-eyebrow">ML Developer Handoff</div>
+      <h1 class="page-title">Model Integration Interface</h1>
+      <p class="page-desc">
+        Connect the trained model, class mapping, preprocessing spec, and validated evaluation results
+        inside <code class="mono">backend/models/</code>. Detection is automatic — zero Angular or
+        API code changes required.
+      </p>
+    </div>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="refresh()">
+      Re-check Directory
+    </button>
+  </div>
+
+  @if (error()) {
+    <div class="callout callout-danger" style="margin-bottom:20px;">
+      <strong>Backend Offline:</strong>&nbsp;{{ error() }}
+    </div>
+  }
+
+  @if (loading() && !status()) {
+    <div class="card loading-box">
+      <span class="spinner spinner-dark"></span>
+      <span>Inspecting backend/models/ directory…</span>
+    </div>
+  } @else { @if (status(); as st) {
+    <div class="callout" [ngClass]="st.model_loaded ? 'callout-success' : 'callout-warning'" style="margin-bottom:20px;">
+      <div>
+        <strong>{{ st.model_loaded ? 'Model Ready for Inference' : 'Awaiting ML Integration Artifacts' }}:</strong>
+        {{ st.message }}
+      </div>
+    </div>
+
+    <!-- Readiness Checklist -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Live Readiness Checklist</h2>
+          <p class="card-subtitle mono">{{ st.models_directory }}</p>
+        </div>
+        <span class="badge" [ngClass]="st.model_loaded ? 'badge-success' : 'badge-warning'">
+          <span class="badge-dot"></span>
+          {{ st.status_code }}
+        </span>
+      </div>
+
+      <div class="checklist-grid">
+        <div class="check-tile" [class.ok]="!!st.model_file_found || st.custom_predict_found">
+          <div class="tile-top">
+            <strong>Trained Model Artifact</strong>
+            <span class="tile-state">{{ (st.model_file_found || st.custom_predict_found) ? 'Detected' : 'Missing' }}</span>
+          </div>
+          <p class="mono">{{ st.model_file_found || (st.custom_predict_found ? 'custom_predict.py' : 'trained_model.keras / .h5 / .pt / .onnx') }}</p>
+        </div>
+
+        <div class="check-tile" [class.ok]="st.config_found">
+          <div class="tile-top">
+            <strong>Model Configuration</strong>
+            <span class="tile-state">{{ st.config_found ? 'Detected' : 'Missing' }}</span>
+          </div>
+          <p class="mono">model_config.json</p>
+        </div>
+
+        <div class="check-tile" [class.ok]="!!st.class_labels && st.class_labels.length > 0">
+          <div class="tile-top">
+            <strong>Class Label Mapping</strong>
+            <span class="tile-state">{{ (st.class_labels?.length ?? 0) > 0 ? st.class_labels!.length + ' classes' : 'Missing' }}</span>
+          </div>
+          <p>{{ st.class_labels?.length ? st.class_labels?.join(', ') : 'Required inside model_config.json' }}</p>
+        </div>
+
+        <div class="check-tile" [class.ok]="st.preprocessing_configured || st.custom_predict_found">
+          <div class="tile-top">
+            <strong>Preprocessing Spec</strong>
+            <span class="tile-state">{{ st.preprocessing_configured ? 'Configured' : (st.custom_predict_found ? 'Custom Hook' : 'Missing') }}</span>
+          </div>
+          <p>input_size, color_mode, normalization</p>
+        </div>
+
+        <div class="check-tile" [class.ok]="st.flagging_configured">
+          <div class="tile-top">
+            <strong>Slice Flagging Rule</strong>
+            <span class="tile-state">{{ st.flagging_configured ? 'Configured' : 'Optional' }}</span>
+          </div>
+          <p>flagging_classes &amp; flag_threshold</p>
+        </div>
+
+        <div class="check-tile" [class.ok]="st.score_calibrated === true">
+          <div class="tile-top">
+            <strong>Score Calibration Flag</strong>
+            <span class="tile-state">
+              {{ st.score_calibrated === true ? 'Calibrated' : (st.score_calibrated === false ? 'Uncalibrated' : 'Not set') }}
+            </span>
+          </div>
+          <p>Uncalibrated scores are explicitly labeled in UI</p>
+        </div>
+      </div>
+
+      @if (st.missing_requirements.length > 0) {
+        <div class="missing-box">
+          <strong>Action Needed Before Inference Activates:</strong>
+          <ul>
+            @for (item of st.missing_requirements; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+
+    <!-- JSON Templates -->
+    @if (templates()) {
+      <div class="templates-grid section-gap">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">model_config.json Template</h2>
+              <p class="card-subtitle">Save to <code class="mono">backend/models/model_config.json</code></p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary btn-sm" (click)="copyJson('config', modelConfigJson)">
+                {{ copied() === 'config' ? 'Copied!' : 'Copy' }}
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="downloadJson('model_config.json', modelConfigJson)">
+                Download
+              </button>
+            </div>
+          </div>
+          <pre class="code-box mono">{{ modelConfigJson }}</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">evaluation_results.json Template</h2>
+              <p class="card-subtitle">Save to <code class="mono">backend/models/evaluation_results.json</code></p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary btn-sm" (click)="copyJson('eval', evalResultsJson)">
+                {{ copied() === 'eval' ? 'Copied!' : 'Copy' }}
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="downloadJson('evaluation_results.json', evalResultsJson)">
+                Download
+              </button>
+            </div>
+          </div>
+          <pre class="code-box mono">{{ evalResultsJson }}</pre>
+        </div>
+      </div>
+    }
+
+    <!-- Supported Frameworks -->
+    <div class="card section-gap">
+      <h2 class="card-title" style="margin-bottom:12px;">Supported Integration Options</h2>
+      <div class="fw-grid">
+        <div class="fw-item">
+          <span class="badge badge-info">TensorFlow / Keras</span>
+          <p>Drop <code class="mono">.keras</code> or <code class="mono">.h5</code> model files into <code class="mono">backend/models/</code> and uncomment <code class="mono">tensorflow</code> in <code class="mono">requirements.txt</code>.</p>
+        </div>
+        <div class="fw-item">
+          <span class="badge badge-info">PyTorch</span>
+          <p>Provide a TorchScript or full saved <code class="mono">.pt</code>/<code class="mono">.pth</code> model (or use <code class="mono">custom_predict.py</code> for a raw <code class="mono">state_dict</code>).</p>
+        </div>
+        <div class="fw-item">
+          <span class="badge badge-info">ONNX Runtime</span>
+          <p>Export to <code class="mono">.onnx</code> for fast CPU inference during hackathon demos with minimal memory overhead.</p>
+        </div>
+        <div class="fw-item">
+          <span class="badge badge-info">Custom Python Hook</span>
+          <p>Create <code class="mono">backend/models/custom_predict.py</code> exporting <code class="mono">predict(image_bytes, filename, metadata, config)</code>.</p>
+        </div>
+      </div>
+    </div>
+  } }
+</section>

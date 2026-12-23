@@ -1,0 +1,19 @@
+{
+  "model_name": "<REPLACE_WITH_MODEL_NAME>",
+  "model_version": "<REPLACE_WITH_VERSION>",
+  "framework": "<tensorflow | keras | pytorch | onnx>",
+  "model_file": "trained_model.keras",
+  "class_labels": ["<CLASS_0>", "<CLASS_1>"],
+  "flagging_classes": ["<CLASS_REQUIRING_REVIEW>"],
+  "flag_threshold": 0.5,
+  "apply_softmax": false,
+  "score_calibrated": false,
+  "preprocessing": {
+    "input_size": [224, 224],
+    "color_mode": "rgb",
+    "normalization": "0_1",
+    "channel_order": "HWC",
+    "add_batch_dim": true,
+    "dtype": "float32"
+  }
+}

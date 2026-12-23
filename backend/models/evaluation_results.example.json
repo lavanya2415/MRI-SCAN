@@ -1,0 +1,21 @@
+{
+  "model_name": "<REPLACE_WITH_MODEL_NAME>",
+  "model_version": "<REPLACE_WITH_VERSION>",
+  "dataset_name": "<REPLACE_WITH_TEST_SET_NAME>",
+  "sample_count": 0,
+  "averaging_method": "macro",
+  "evaluated_at": "<ISO_8601_TIMESTAMP>",
+  "class_labels": ["<CLASS_0>", "<CLASS_1>"],
+  "metrics": {
+    "accuracy": null,
+    "precision": null,
+    "recall": null,
+    "f1_score": null
+  },
+  "confusion_matrix": [
+    [0, 0],
+    [0, 0]
+  ],
+  "per_class_metrics": [],
+  "notes": "<DOCUMENT_EVALUATION_PROTOCOL_AND_SCORE_CALIBRATION_HERE>"
+}
