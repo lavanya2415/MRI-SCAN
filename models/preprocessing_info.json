@@ -1,0 +1,26 @@
+{
+  "image_size": [
+    224,
+    224
+  ],
+  "channels": 3,
+  "color_mode": "RGB",
+  "normalization": "pixel_value / 255.0 (range 0.0 to 1.0)",
+  "class_names": [
+    "glioma",
+    "meningioma",
+    "notumor",
+    "pituitary"
+  ],
+  "num_classes": 4,
+  "split_strategy": "stratified (70% train, 15% val, 15% test) - no patient IDs in filenames",
+  "random_state": 42,
+  "splits": {
+    "train_count": 3998,
+    "val_count": 857,
+    "test_count": 857,
+    "total_count": 5712
+  },
+  "corrupted_files_count": 0,
+  "corrupted_files": []
+}
