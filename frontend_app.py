@@ -20,6 +20,7 @@ from src.predict import predict_mri
 
 EVAL_RESULTS_PATH = Path("models/evaluation_results.json")
 CONFUSION_MATRIX_PATH = Path("models/confusion_matrix.png")
+SCAN_HISTORY_PATH = Path("models/scan_history.json")
 ALLOWED_EXTENSIONS = ["png", "jpg", "jpeg"]
 
 st.set_page_config(
@@ -41,6 +42,10 @@ st.markdown(
     .stApp {
         background-color: #f8fafc;
         color: #0f172a;
+    }
+    .block-container {
+        padding-top: 3rem !important;
+        zoom: 0.9;
     }
     .stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp span, .stApp label,
     [data-testid="stMetricValue"], [data-testid="stMetricLabel"],
@@ -211,8 +216,24 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+def load_scan_history() -> list:
+    if SCAN_HISTORY_PATH.exists():
+        try:
+            with open(SCAN_HISTORY_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return []
+    return []
+
+
+def save_scan_history(history: list):
+    SCAN_HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with open(SCAN_HISTORY_PATH, "w", encoding="utf-8") as f:
+        json.dump(history, f, indent=2)
+
+
 if "scan_history" not in st.session_state:
-    st.session_state.scan_history = []
+    st.session_state.scan_history = load_scan_history()
 if "page" not in st.session_state:
     st.session_state.page = "Home Dashboard"
 
@@ -325,9 +346,18 @@ def render_analyze():
     )
     render_notice()
 
-    uploaded_file = st.file_uploader("Upload Brain MRI Slice", type=ALLOWED_EXTENSIONS)
+    input_mode = st.radio(
+        "Input Source",
+        ["Upload MRI File", "Use Camera"],
+        horizontal=True,
+    )
+    if input_mode == "Upload MRI File":
+        uploaded_file = st.file_uploader("Upload Brain MRI Slice", type=ALLOWED_EXTENSIONS)
+    else:
+        uploaded_file = st.camera_input("Capture Brain MRI Slice")
+
     if uploaded_file is None:
-        render_info("Select an MRI image above to preview and analyze.")
+        render_info("Select an MRI image or capture one with your camera to preview and analyze.")
         return
 
     try:
@@ -380,6 +410,7 @@ def render_analyze():
                 "review_flag": result["review_flag"],
             },
         )
+        save_scan_history(st.session_state.scan_history)
 
         with col_res:
             st.subheader("MRI Analysis Results")

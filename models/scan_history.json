@@ -1,0 +1,23 @@
+[
+  {
+    "Scan ID": "SCAN-DA9801B5",
+    "Filename": "camera-input-2026-12-23T16_57_49.813Z.jpg",
+    "Predicted Class": "meningioma",
+    "Uncalibrated Score": 0.9932,
+    "review_flag": true
+  },
+  {
+    "Scan ID": "SCAN-E39CE473",
+    "Filename": "camera-input-2026-12-23T16_56_01.712Z.jpg",
+    "Predicted Class": "notumor",
+    "Uncalibrated Score": 0.7262,
+    "review_flag": true
+  },
+  {
+    "Scan ID": "SCAN-478366DC",
+    "Filename": "images.jpg",
+    "Predicted Class": "notumor",
+    "Uncalibrated Score": 0.6784,
+    "review_flag": true
+  }
+]
