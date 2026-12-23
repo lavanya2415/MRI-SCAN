@@ -342,38 +342,41 @@ def render_home():
 def render_analyze():
     render_hero(
         "Analyze Brain MRI",
-        "Upload a brain MRI slice (PNG, JPG, JPEG) for AI screening and structured review.",
+        "Upload or capture a brain MRI slice for instant AI screening.",
     )
-    render_notice()
 
-    input_mode = st.radio(
-        "Input Source",
-        ["Upload MRI File", "Use Camera"],
-        horizontal=True,
-    )
-    if input_mode == "Upload MRI File":
-        uploaded_file = st.file_uploader("Upload Brain MRI Slice", type=ALLOWED_EXTENSIONS)
-    else:
-        uploaded_file = st.camera_input("Capture Brain MRI Slice")
+    col_left, col_res = st.columns([1, 2], gap="large")
+    with col_left:
+        input_mode = st.radio(
+            "Input Source",
+            ["Upload MRI File", "Use Camera"],
+            horizontal=True,
+        )
+        if input_mode == "Upload MRI File":
+            uploaded_file = st.file_uploader("Upload Brain MRI Slice", type=ALLOWED_EXTENSIONS)
+        else:
+            uploaded_file = st.camera_input("Capture Brain MRI Slice")
 
     if uploaded_file is None:
-        render_info("Select an MRI image or capture one with your camera to preview and analyze.")
+        with col_res:
+            render_info("Select an MRI image or capture one with your camera to see instant results here.")
         return
 
     try:
         image = Image.open(uploaded_file)
         width, height = image.size
     except Exception as exc:
-        render_error(f"Invalid or corrupted image file: {exc}")
+        with col_res:
+            render_error(f"Invalid or corrupted image file: {exc}")
         return
 
     if width < 32 or height < 32:
-        render_error(f"Image dimensions ({width}x{height}) are too small for analysis.")
+        with col_res:
+            render_error(f"Image dimensions ({width}x{height}) are too small for analysis.")
         return
 
-    col_img, col_res = st.columns([1, 2], gap="large")
-    with col_img:
-        st.image(image, caption=f"{uploaded_file.name} ({width}×{height} px)", width=280)
+    with col_left:
+        st.image(image, caption=f"{uploaded_file.name} ({width}×{height} px)", width=240)
         analyze_clicked = st.button("Analyze MRI", type="primary", use_container_width=True)
 
     # Automatically run analysis when an image is uploaded, or when Analyze MRI is clicked
@@ -414,6 +417,12 @@ def render_analyze():
 
         with col_res:
             st.subheader("MRI Analysis Results")
+            st.markdown("**Detected Region:** Brain MRI *(Note: This model is trained only on Brain MRI slices)*")
+            if result["model_score"] < 0.75:
+                render_warning(
+                    "Low model confidence — this image may not be a standard Brain MRI slice. "
+                    "Please verify the uploaded scan."
+                )
             r1, r2, r3 = st.columns(3)
             r1.metric("Model Output", result["predicted_class"])
             r2.metric("Uncalibrated Score", f"{result['model_score']:.2%}")
