@@ -9,11 +9,24 @@ env/
 # Jupyter Notebook
 .ipynb_checkpoints/
 
+<<<<<<< HEAD
+=======
+# Streamlit
+.streamlit/
+
+>>>>>>> 3c4265d (fixed visualizations on banners)
 # Dataset & Large Model Weights
 dataset/
 models/*.keras
 models/*.h5
 
+<<<<<<< HEAD
+=======
+# Logs & Temp
+*.log
+*.tmp
+
+>>>>>>> 3c4265d (fixed visualizations on banners)
 # OS & IDE
 .DS_Store
 Thumbs.db
