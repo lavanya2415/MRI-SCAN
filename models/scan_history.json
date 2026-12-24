@@ -1,5 +1,61 @@
 [
   {
+    "Scan ID": "SCAN-7254CAD0",
+    "Filename": "Tr-me_0010.jpg",
+    "Predicted Class": "meningioma",
+    "Uncalibrated Score": 0.9889,
+    "review_flag": true
+  },
+  {
+    "Scan ID": "SCAN-572B1D35",
+    "Filename": "camera-input-2026-12-24T04_09_23.178Z.jpg",
+    "Predicted Class": "meningioma",
+    "Uncalibrated Score": 0.5169,
+    "review_flag": true
+  },
+  {
+    "Scan ID": "SCAN-6BAA3EC1",
+    "Filename": "camera-input-2026-12-24T04_09_23.178Z.jpg",
+    "Predicted Class": "meningioma",
+    "Uncalibrated Score": 0.5169,
+    "review_flag": true
+  },
+  {
+    "Scan ID": "SCAN-BC090196",
+    "Filename": "Tr-me_0016.jpg",
+    "Predicted Class": "meningioma",
+    "Uncalibrated Score": 0.9968,
+    "review_flag": true
+  },
+  {
+    "Scan ID": "SCAN-9F8B1B3A",
+    "Filename": "Tr-me_0013.jpg",
+    "Predicted Class": "meningioma",
+    "Uncalibrated Score": 0.9896,
+    "review_flag": true
+  },
+  {
+    "Scan ID": "SCAN-F34B2031",
+    "Filename": "Tr-me_0013.jpg",
+    "Predicted Class": "meningioma",
+    "Uncalibrated Score": 0.9896,
+    "review_flag": true
+  },
+  {
+    "Scan ID": "SCAN-B4EBB029",
+    "Filename": "images.jpg",
+    "Predicted Class": "notumor",
+    "Uncalibrated Score": 0.6784,
+    "review_flag": true
+  },
+  {
+    "Scan ID": "SCAN-7C9FE458",
+    "Filename": "41598_2021_86022_Fig4_HTML.jpg",
+    "Predicted Class": "meningioma",
+    "Uncalibrated Score": 0.9957,
+    "review_flag": true
+  },
+  {
     "Scan ID": "SCAN-D77740A9",
     "Filename": "images.jpg",
     "Predicted Class": "notumor",
