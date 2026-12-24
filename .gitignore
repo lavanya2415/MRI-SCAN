@@ -31,3 +31,5 @@ models/*.h5
 .DS_Store
 Thumbs.db
 .vscode/
+
+src/__pycache__

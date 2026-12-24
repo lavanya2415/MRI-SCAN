@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Brain MRI Review Assistant (Mars Shot X Hackathon)
 
 > **Disclaimer:** This is a **research and radiologist assistance prototype**, **NOT** a medical diagnosis system.
@@ -79,3 +80,75 @@ if uploaded_file is not None:
     else:
         st.success("No abnormality flagged (still subject to clinical review).")
 ```
+=======
+# Brain MRI Review Assistant (Mars Shot X AI Hackathon)
+
+> **Disclaimer:** This is a **research and radiologist assistance prototype**, **NOT** a medical diagnosis system.
+
+---
+
+## Section 1: First-Time Setup
+
+### Step 1: Open Command Prompt in the Project Folder
+```cmd
+cd C:\Users\Valli\Documents\MRI-SCAN
+```
+
+### Step 2: Install Required Packages
+```cmd
+pip install -r requirements.txt
+```
+*(If `pip` or `python` is not recognized, add Python 3.11 to your Windows PATH once, then reopen Command Prompt:)*
+```cmd
+setx PATH "%PATH%;C:\Users\Valli\AppData\Local\Programs\Python\Python311;C:\Users\Valli\AppData\Local\Programs\Python\Python311\Scripts"
+```
+
+---
+
+## Section 2: Run the Web App (If `models/` Already Exists)
+
+If your `models/` folder already has `brain_mri_model.keras`, `class_names.json`, and `evaluation_results.json`, just run:
+
+```cmd
+streamlit run frontend_app.py
+```
+
+---
+
+## Section 3: Run from Scratch (If `models/` Is Empty)
+
+If `models/` is empty, run these 3 backend steps in order first:
+
+### Step 1: Preprocess the Dataset
+```cmd
+python src\preprocessing.py
+```
+
+### Step 2: Train the AI Model
+```cmd
+python src\train.py
+```
+
+### Step 3: Evaluate the AI Model
+```cmd
+python src\evaluate.py
+```
+
+### Step 4: Start the Web App
+```cmd
+streamlit run frontend_app.py
+```
+
+---
+
+## Section 4: Project Files (Frontend vs. Backend)
+
+- **Frontend (UI):**
+  - `frontend_app.py` — Streamlit web dashboard
+- **Backend (AI/ML & Logic):**
+  - `src/preprocessing.py` — Loads, resizes, normalizes, and splits MRI images
+  - `src/train.py` — Trains the CNN model and saves it to `models/`
+  - `src/evaluate.py` — Evaluates the model on unseen test images
+  - `src/predict.py` — Runs predictions on a single MRI image
+  - `backend_summary.py` — Generates the structured radiologist review summary
+>>>>>>> e062afe (Bug fixed: Error message on MRI scan)
