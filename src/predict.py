@@ -1,8 +1,7 @@
 """
 Phase 6: Prediction Module for Brain MRI Review Assistant
 ---------------------------------------------------------
-Provides the reusable `predict_mri(image_path)` function for Member 2's
-Streamlit application.
+Provides the reusable `predict_mri(image_path)` function for Streamlit.
 """
 
 import json
@@ -17,7 +16,6 @@ CLASS_NAMES_PATH = MODELS_DIR / "class_names.json"
 IMAGE_SIZE = (224, 224)
 CONFIDENCE_THRESHOLD = 0.75
 
-# Cache model and class names in memory so repeated calls in Streamlit are fast
 _MODEL = None
 _CLASS_NAMES = None
 
@@ -56,26 +54,11 @@ def preprocess_single_image(image_path: str | Path, image_size: tuple[int, int] 
     img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     img = cv2.resize(img, image_size, interpolation=cv2.INTER_AREA)
     img = img.astype(np.float32) / 255.0
-<<<<<<< HEAD
-    return np.expand_dims(img, axis=0)  # Shape: (1, 224, 224, 3)
-=======
     return np.expand_dims(img, axis=0)
->>>>>>> 3c4265d (fixed visualizations on banners)
 
 
 def predict_mri(image_path: str | Path) -> dict:
-    """
-    Predict the class of a single Brain MRI slice and flag it for radiologist review.
-<<<<<<< HEAD
-
-    Args:
-        image_path: Path to the MRI image file.
-
-    Returns:
-        dict containing predicted_class, model_score, review_flag, all_class_scores, and metadata.
-=======
->>>>>>> 3c4265d (fixed visualizations on banners)
-    """
+    """Predict the class of a single Brain MRI slice and flag it for radiologist review."""
     model, class_names = _load_artifacts()
     input_tensor = preprocess_single_image(image_path)
 
@@ -84,10 +67,6 @@ def predict_mri(image_path: str | Path) -> dict:
     predicted_class = class_names[pred_idx]
     model_score = float(probabilities[pred_idx])
 
-<<<<<<< HEAD
-    # Flag for radiologist review if an abnormality is predicted or confidence is low
-=======
->>>>>>> 3c4265d (fixed visualizations on banners)
     review_flag = (predicted_class != "notumor") or (model_score < CONFIDENCE_THRESHOLD)
 
     all_class_scores = {
@@ -106,16 +85,3 @@ def predict_mri(image_path: str | Path) -> dict:
             "disclaimer": "Research and radiologist assistance prototype only; NOT a medical diagnosis.",
         },
     }
-<<<<<<< HEAD
-
-
-if __name__ == "__main__":
-    import sys
-
-    if len(sys.argv) < 2:
-        print("Usage: python src/predict.py <path_to_mri_image>")
-    else:
-        result = predict_mri(sys.argv[1])
-        print(json.dumps(result, indent=2))
-=======
->>>>>>> 3c4265d (fixed visualizations on banners)

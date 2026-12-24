@@ -61,6 +61,8 @@ MRI-SCAN/
 ### Example Streamlit Integration
 
 ```python
+
+
 import tempfile
 import streamlit as st
 from src.predict import predict_mri

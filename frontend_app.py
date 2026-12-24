@@ -6,6 +6,7 @@ NOTE: For research and radiologist assistance only. NOT a medical diagnosis syst
 Run with: streamlit run frontend_app.py
 """
 
+import io
 import json
 import tempfile
 import uuid
@@ -16,10 +17,14 @@ import streamlit as st
 from PIL import Image
 
 from backend_summary import generate_review_summary
+from src.gradcam import generate_gradcam
+from src.mri_validator import validate_mri_image
 from src.predict import predict_mri
+from src.report_generator import generate_mri_pdf_report
 
 EVAL_RESULTS_PATH = Path("models/evaluation_results.json")
 CONFUSION_MATRIX_PATH = Path("models/confusion_matrix.png")
+TRAINING_HISTORY_PATH = Path("models/training_history.png")
 SCAN_HISTORY_PATH = Path("models/scan_history.json")
 ALLOWED_EXTENSIONS = ["png", "jpg", "jpeg"]
 
@@ -243,8 +248,8 @@ with st.sidebar:
     st.divider()
     selected_page = st.radio(
         "Workstation",
-        ["Home Dashboard", "Analyze MRI", "Evaluation Dashboard"],
-        index=["Home Dashboard", "Analyze MRI", "Evaluation Dashboard"].index(
+        ["Home Dashboard", "Analyze MRI", "Evaluation Dashboard", "About Project"],
+        index=["Home Dashboard", "Analyze MRI", "Evaluation Dashboard", "About Project"].index(
             st.session_state.page
         ),
     )
@@ -347,6 +352,7 @@ def render_analyze():
 
     col_left, col_res = st.columns([1, 2], gap="large")
     with col_left:
+        patient_id = st.text_input("Patient ID (Optional)", placeholder="e.g., PT-1024")
         input_mode = st.radio(
             "Input Source",
             ["Upload MRI File", "Use Camera"],
@@ -375,18 +381,62 @@ def render_analyze():
             render_error(f"Image dimensions ({width}x{height}) are too small for analysis.")
         return
 
+    # Save temp file for Stage 1 validation
+    suffix = Path(uploaded_file.name).suffix or ".jpg"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        tmp.write(uploaded_file.getvalue())
+        tmp_path = tmp.name
+
+    with st.spinner("Validating MRI image (Stage 1)..."):
+        val_result = validate_mri_image(tmp_path)
+
+    is_valid = val_result["is_valid_mri"]
+    val_status = val_result["status"]
+
     with col_left:
         st.image(image, caption=f"{uploaded_file.name} ({width}×{height} px)", width=240)
-        analyze_clicked = st.button("Analyze MRI", type="primary", use_container_width=True)
+        if val_status == "valid":
+            st.markdown('<span class="pill-ok">🟢 VALID BRAIN MRI</span>', unsafe_allow_html=True)
+        elif val_status == "person_detected":
+            st.markdown('<span class="pill-flag">🔴 PERSON DETECTED</span>', unsafe_allow_html=True)
+        elif val_status == "low_quality":
+            render_warning("Image quality insufficient; upload another scan.")
+        else:
+            st.markdown('<span class="pill-flag">🔴 INVALID IMAGE</span>', unsafe_allow_html=True)
 
-    # Automatically run analysis when an image is uploaded, or when Analyze MRI is clicked
-    if analyze_clicked or uploaded_file is not None:
-        with st.spinner("Running CNN analysis..."):
-            suffix = Path(uploaded_file.name).suffix or ".jpg"
-            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-                tmp.write(uploaded_file.getvalue())
-                tmp_path = tmp.name
+        analyze_clicked = st.button(
+            "Analyze MRI",
+            type="primary",
+            use_container_width=True,
+            disabled=not is_valid,
+        )
 
+    if not is_valid:
+        with col_res:
+            if val_status == "person_detected":
+                render_error(
+                    "🔴 <strong>PERSON DETECTED</strong><br><br>"
+                    "<strong>Image Type:</strong> Human Photograph<br>"
+                    "<strong>MRI Validation:</strong> FAILED<br>"
+                    "<strong>Tumor Prediction:</strong> NOT PERFORMED<br><br>"
+                    "This is a human photograph, not a Brain MRI scan.<br>"
+                    "Please upload a valid Brain MRI scan to continue."
+                )
+            elif val_status == "low_quality":
+                render_warning(
+                    f"Image quality insufficient; upload another scan. ({val_result['reason']})"
+                )
+            else:
+                render_error(
+                    "⚠️ <strong>INVALID IMAGE</strong><br>"
+                    "This image does not appear to be a valid Brain MRI scan.<br>"
+                    "Please upload a proper Brain MRI scan image for tumor analysis."
+                )
+        return
+
+    # Stage 2: Tumor Classification (only runs if Stage 1 accepts the image)
+    if analyze_clicked or is_valid:
+        with st.spinner("Running CNN tumor analysis (Stage 2)..."):
             try:
                 result = predict_mri(tmp_path)
             except FileNotFoundError as exc:
@@ -453,6 +503,67 @@ def render_analyze():
             )
             st.bar_chart(scores_df.set_index("Class"))
 
+        st.divider()
+        st.subheader("EXPLAINABLE AI - GRAD-CAM")
+        st.caption(
+            "Grad-CAM shows image regions influencing the CNN prediction. It does NOT prove the presence of a tumor or provide exact tumor boundaries."
+        )
+        g_ctrl1, g_ctrl2 = st.columns([1, 2])
+        with g_ctrl1:
+            show_gradcam = st.checkbox("Show Grad-CAM Heatmap", value=True)
+        with g_ctrl2:
+            opacity = st.slider(
+                "Heatmap Opacity", min_value=0.1, max_value=0.9, value=0.45, step=0.05
+            )
+
+        if show_gradcam:
+            try:
+                heatmap_rgb, overlay_rgb = generate_gradcam(tmp_path, alpha=opacity)
+                g1, g2, g3 = st.columns(3)
+                with g1:
+                    st.image(image, caption="A. Original MRI Scan", use_container_width=True)
+                with g2:
+                    st.image(heatmap_rgb, caption="B. Grad-CAM Heatmap", use_container_width=True)
+                    buf_heat = io.BytesIO()
+                    Image.fromarray(heatmap_rgb).save(buf_heat, format="PNG")
+                    st.download_button(
+                        "Download Heatmap",
+                        data=buf_heat.getvalue(),
+                        file_name=f"heatmap_{uploaded_file.name}.png",
+                        mime="image/png",
+                    )
+                with g3:
+                    st.image(overlay_rgb, caption="C. MRI with Grad-CAM Overlay", use_container_width=True)
+                    buf_overlay = io.BytesIO()
+                    Image.fromarray(overlay_rgb).save(buf_overlay, format="PNG")
+                    st.download_button(
+                        "Download Overlay",
+                        data=buf_overlay.getvalue(),
+                        file_name=f"overlay_{uploaded_file.name}.png",
+                        mime="image/png",
+                    )
+            except Exception as exc:
+                render_warning(f"Could not generate Grad-CAM visualization: {exc}")
+
+        try:
+            pdf_bytes = generate_mri_pdf_report(
+                scan_id=scan_id,
+                image_path=tmp_path,
+                prediction=result,
+                summary=summary,
+                image_meta={"width": width, "height": height, "filename": uploaded_file.name},
+                patient_id=patient_id,
+            )
+            st.download_button(
+                label="DOWNLOAD MRI REPORT (PDF)",
+                data=pdf_bytes,
+                file_name=f"{scan_id}_MRI_Report.pdf",
+                mime="application/pdf",
+                type="primary",
+            )
+        except Exception as exc:
+            render_warning(f"Could not generate PDF report: {exc}")
+
         st.caption("Limitations: " + " | ".join(summary["limitations"]))
 
 
@@ -493,6 +604,29 @@ def render_evaluation():
         st.subheader("Confusion Matrix")
         st.image(str(CONFUSION_MATRIX_PATH), width=550)
 
+    if TRAINING_HISTORY_PATH.exists():
+        st.subheader("Training & Validation Curves")
+        st.image(str(TRAINING_HISTORY_PATH), use_container_width=True)
+
+
+def render_about():
+    render_hero(
+        "About Brain MRI Review Assistant",
+        "Deep Learning (CNN) prototype for Brain MRI slice screening.",
+    )
+    render_notice()
+    st.markdown(
+        """
+        <div class="workstation-card">
+            <h3 style="margin-top:0;">Project Overview</h3>
+            <p>This application uses a custom Convolutional Neural Network (CNN) trained with TensorFlow/Keras on 5,712 Brain MRI images across 4 classes: <strong>glioma</strong>, <strong>meningioma</strong>, <strong>notumor</strong>, and <strong>pituitary</strong>.</p>
+            <p><strong>Technologies:</strong> Python, TensorFlow/Keras, OpenCV, NumPy, Pandas, Scikit-learn, Matplotlib, Streamlit, Pillow.</p>
+            <p><strong>Medical Disclaimer:</strong> For research and radiologist assistance only. It does not diagnose diseases or replace qualified medical professionals.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
 
 if st.session_state.page == "Home Dashboard":
     render_home()
@@ -500,3 +634,5 @@ elif st.session_state.page == "Analyze MRI":
     render_analyze()
 elif st.session_state.page == "Evaluation Dashboard":
     render_evaluation()
+elif st.session_state.page == "About Project":
+    render_about()
